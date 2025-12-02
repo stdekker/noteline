@@ -1,0 +1,56 @@
+/* Login Screen */
+#login-screen {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+}
+
+#login-screen .container {
+    max-width: 400px;
+    width: 100%;
+    background: var(--bg-secondary);
+    padding: 3rem 2rem;
+    border-radius: 8px;
+    box-shadow: 0 2px 8px var(--shadow);
+}
+
+#login-screen h1 {
+    font-size: 2rem;
+    font-weight: 600;
+    margin-bottom: 0.5rem;
+    text-align: center;
+    color: var(--accent);
+}
+
+#login-screen .subtitle {
+    color: var(--text-secondary);
+    text-align: center;
+    margin-bottom: 2rem;
+    font-size: 0.95rem;
+}
+
+#login-screen form {
+    margin-bottom: 1.5rem;
+}
+
+#login-screen input[type="email"],
+#login-screen input[type="text"] {
+    width: 100%;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 1rem;
+    margin-bottom: 1rem;
+    transition: border-color 0.2s;
+}
+
+#login-screen input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+#login-screen .btn {
+    width: 100%;
+}
+

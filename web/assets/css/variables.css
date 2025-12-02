@@ -1,0 +1,41 @@
+/* Noteline - Minimalist Notes CSS */
+
+:root {
+    --bg-primary: #f8f9fa;
+    --bg-secondary: #ffffff;
+    --bg-hover: #f1f3f5;
+    --text-primary: #2e3338;
+    --text-secondary: #6c757d;
+    --text-muted: #adb5bd;
+    --border-color: #dee2e6;
+    --accent: #99337a;
+    --accent-rgb: 153, 51, 122;
+    --accent-hover: #562a85;
+    --danger: #d88080;
+    --danger-hover: #c96b6b;
+    --shadow: rgba(0, 0, 0, 0.03);
+    --link-color: #0066cc;
+    --link-visited: #551a8b;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --bg-primary: #1a1d23;
+        --bg-secondary: #22262e;
+        --bg-hover: #2a2f38;
+        --text-primary: #e4e6eb;
+        --text-secondary: #b0b3b8;
+        --text-muted: #8a8d91;
+        --border-color: #3a3f4a;
+        --accent: #663399;
+        /* rebecca purple */
+        --accent-rgb: 102, 51, 153;
+        --accent-hover: #8166b0;
+        /* lighter rebecca purple */
+        --danger: #d88080;
+        --danger-hover: #e49393;
+        --shadow: rgba(0, 0, 0, 0.3);
+        --link-color: #8ab4f8;
+        --link-visited: #c58af9;
+    }
+}

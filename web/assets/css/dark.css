@@ -1,0 +1,42 @@
+/* Dark Mode */
+@media (prefers-color-scheme: dark) {
+
+    #note-title {
+        color: var(--text-primary);
+    }
+
+    #note-labels {
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+    }
+
+    #search {
+        background: var(--bg-secondary);
+        color: var(--text-primary);
+    }
+
+    .bubble-menu {
+        background-color: #333;
+        border: 1px solid #444;
+    }
+
+    .bm-btn {
+        color: #e0e0e0;
+    }
+
+    .bm-btn:hover,
+    .bm-btn.is-active {
+        background-color: rgba(255, 255, 255, 0.1);
+    }
+
+    /* Generic Input Styling for Dark Mode */
+    input[type="text"],
+    input[type="email"],
+    input[type="search"],
+    textarea {
+        background-color: var(--bg-secondary);
+        color: var(--text-primary);
+        border-color: var(--border-color);
+    }
+}
+

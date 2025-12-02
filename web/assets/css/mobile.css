@@ -1,0 +1,45 @@
+/* Mobile Panels */
+.mobile-panel {
+    padding: 1.5rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+}
+
+.mobile-panel input {
+    width: 100%;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 1rem;
+}
+
+.mobile-panel-actions {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.mobile-panel-actions .btn {
+    flex: 1;
+    min-width: 120px;
+}
+
+/* Mobile Responsive */
+@media (max-width: 768px) {
+    main {
+        grid-template-columns: 1fr;
+    }
+
+    #editor-section {
+        padding: 1rem;
+    }
+
+    #note-title {
+        font-size: 1.2rem;
+    }
+
+    #note-labels {
+        width: 100%;
+    }
+}

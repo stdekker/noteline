@@ -1,0 +1,310 @@
+/* Editor Section */
+#editor-section {
+    display: flex;
+    flex-direction: column;
+    padding: 2rem;
+    align-items: center;
+    height: 100%;
+    overflow: hidden;
+}
+
+#editor-header {
+    margin-bottom: .5rem;
+    width: 100%;
+    max-width: 68ch;
+}
+
+#note-title {
+    width: 100%;
+    font-size: 1.175rem;
+    font-weight: 600;
+    border: none;
+    outline: none;
+    padding: 0.5rem 0 0 0;
+    margin-bottom: 0;
+    background: transparent;
+    transition: opacity 0.2s ease-in-out;
+}
+
+/* Title Dimming: Set opacity for non-focused title here */
+#editor-section:focus-within #note-title:not(:focus) {
+    opacity: 0.25;
+}
+
+#editor-section:focus-within #note-title:not(:focus):hover {
+    opacity: 0.8;
+}
+
+.editor-actions {
+    display: none !important;
+}
+
+#note-labels {
+    flex: 1;
+    min-width: 200px;
+    padding: 0.5rem 1rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 0.9rem;
+}
+
+#note-labels:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+/* Tiptap Editor */
+#editor-container {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    border-radius: 6px;
+    min-height: 400px;
+    width: 100%;
+    max-width: 68ch;
+}
+
+.editor-status {
+    position: absolute;
+    bottom: 0.5rem;
+    right: 1rem;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    pointer-events: none;
+    z-index: 10;
+    transition: opacity 0.3s ease;
+    background: #00000080; 
+}
+
+#tiptap-editor {
+    flex: 1;
+    outline: none;
+    overflow-y: auto;
+}
+
+/* Flash animation for edit mode */
+@keyframes editModeFlash {
+
+    0%,
+    100% {
+        background-color: transparent;
+    }
+
+    50% {
+        background-color: rgba(var(--accent-rgb, 88, 86, 214), 0.08);
+    }
+}
+
+.ProseMirror {
+    outline: none;
+    padding: 1.5rem 0;
+    padding-bottom: 40vh;
+    min-height: 100%;
+    font-family: Consolas, 'Courier New', monospace;
+    font-size: 1.1rem;
+    line-height: 1.4;
+    font-weight: 400;
+}
+
+/* Apply flash when entering edit mode */
+.is-editing .ProseMirror {
+    animation: editModeFlash 0.4s ease-in-out;
+}
+
+@media screen and (max-width: 640px) {
+    .ProseMirror {
+        font-size: 1.2rem;
+    }
+}
+
+.ProseMirror p {
+    margin-bottom: .5em;
+}
+
+.ProseMirror ul,
+.ProseMirror ol {
+    padding-left: 1.5em;
+    margin-bottom: .6em;
+}
+
+.ProseMirror li {
+    margin-bottom: 0;
+}
+
+.ProseMirror li>p {
+    margin-bottom: 0;
+    display: inline;
+}
+
+.ProseMirror p.is-editor-empty:first-child::before {
+    color: var(--text-muted);
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+}
+
+/* Focus Mode Dimming */
+.ProseMirror>* {
+    transition: opacity 0.2s ease-in-out;
+    /* Fast fade-in (highlighting) */
+}
+
+/* Paragraph Dimming: Set opacity for non-focused paragraphs here */
+.ProseMirror:focus-within>*:not(.has-focus) {
+    opacity: 0.5;
+    transition: opacity 1.2s ease-in-out;
+    /* Slow fade-out (dimming) */
+}
+
+.ProseMirror:focus-within>*:not(.has-focus):hover {
+    opacity: 0.8;
+    transition: opacity 0.2s ease-in-out;
+    /* Fast hover response */
+}
+
+@keyframes dimSentence {
+    from {
+        opacity: 1;
+    }
+
+    to {
+        opacity: 0.75;
+    }
+}
+
+/* Sentence Dimming: Set opacity for non-focused sentences here */
+.ProseMirror:focus-within .sentence-dimmed {
+    opacity: 0.75;
+    animation: dimSentence 1.2s ease-in-out forwards;
+    /* Slow fade-out (dimming) */
+}
+
+/* Links */
+.ProseMirror a {
+    color: var(--link-color);
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.ProseMirror a:visited {
+    color: var(--link-visited);
+}
+
+/* Markdown Editor (Source Mode) */
+#markdown-editor {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    padding: 1.5rem;
+    padding-bottom: 40vh;
+    border: none;
+    resize: none;
+    font-family: monospace;
+    font-size: 1rem;
+    line-height: 1.7;
+    outline: none;
+    background: var(--bg-secondary);
+    color: var(--text-primary);
+}
+
+/* Bubble Menu */
+.bubble-menu {
+    display: none;
+    visibility: hidden;
+    background-color: var(--text-primary);
+    padding: 0.2rem;
+    border-radius: 6px;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    gap: 0.2rem;
+}
+
+.bubble-menu.is-active {
+    display: flex;
+    visibility: visible;
+}
+
+.bm-btn {
+    background: transparent;
+    border: none;
+    color: var(--bg-secondary);
+    padding: 0.4rem 0.6rem;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: 600;
+}
+
+.bm-btn:hover,
+.bm-btn.is-active {
+    background-color: rgba(255, 255, 255, 0.2);
+}
+
+/* Empty State */
+.empty-state {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 4rem 2rem;
+    color: var(--text-muted);
+}
+
+/* Shortcuts Modal */
+.shortcuts-modal {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 2rem;
+    z-index: 1000;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+    min-width: 320px;
+}
+
+.shortcuts-modal.active {
+    display: block;
+}
+
+.shortcuts-modal h3 {
+    margin-top: 0;
+    margin-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 0.5rem;
+}
+
+.shortcut-row {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 0.8rem;
+    align-items: center;
+}
+
+.shortcut-key {
+    background: var(--bg-primary);
+    border: 1px solid var(--border-color);
+    padding: 0.2rem 0.5rem;
+    border-radius: 4px;
+    font-family: monospace;
+    font-size: 0.9rem;
+    color: var(--text-primary);
+}
+
+.shortcuts-overlay {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 999;
+}
+
+.shortcuts-overlay.active {
+    display: block;
+}
