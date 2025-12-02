@@ -68,7 +68,8 @@ class Note {
             return ['success' => true, 'id' => $noteId];
         } catch (Exception $e) {
             $this->pdo->rollBack();
-            return ['success' => false, 'error' => $e->getMessage()];
+            error_log("Error creating note: " . $e->getMessage());
+            return ['success' => false, 'error' => 'Failed to create note'];
         }
     }
     
@@ -89,7 +90,8 @@ class Note {
             return ['success' => true];
         } catch (Exception $e) {
             $this->pdo->rollBack();
-            return ['success' => false, 'error' => $e->getMessage()];
+            error_log("Error updating note: " . $e->getMessage());
+            return ['success' => false, 'error' => 'Failed to update note'];
         }
     }
     
@@ -139,7 +141,8 @@ class Note {
             $stmt->execute([$sourceId, $targetId]);
             return ['success' => true];
         } catch (PDOException $e) {
-            return ['success' => false, 'error' => 'Link already exists'];
+            error_log("Error linking notes: " . $e->getMessage());
+            return ['success' => false, 'error' => 'Failed to create link'];
         }
     }
     

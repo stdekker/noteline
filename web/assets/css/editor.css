@@ -99,7 +99,6 @@
 .ProseMirror {
     outline: none;
     padding: 1.5rem 0;
-    padding-bottom: 40vh;
     min-height: 100%;
     font-family: Consolas, 'Courier New', monospace;
     font-size: 1.1rem;
@@ -107,9 +106,10 @@
     font-weight: 400;
 }
 
-/* Apply flash when entering edit mode */
+/* Apply flash and extra scroll padding when entering edit mode */
 .is-editing .ProseMirror {
     animation: editModeFlash 0.4s ease-in-out;
+    padding-bottom: 40vh;
 }
 
 @media screen and (max-width: 640px) {
@@ -198,7 +198,6 @@
     width: 100%;
     height: 100%;
     padding: 1.5rem;
-    padding-bottom: 40vh;
     border: none;
     resize: none;
     font-family: monospace;
@@ -207,6 +206,10 @@
     outline: none;
     background: var(--bg-secondary);
     color: var(--text-primary);
+}
+
+.is-editing #markdown-editor {
+    padding-bottom: 40vh;
 }
 
 /* Bubble Menu */

@@ -18,6 +18,25 @@ $note = new Note($pdo);
 $method = $_SERVER['REQUEST_METHOD'];
 $path = $_GET['action'] ?? '';
 
+// CSRF Protection - Validate token for all state-changing requests
+if (in_array($method, ['POST', 'PUT', 'DELETE'])) {
+    // Get CSRF token from header or JSON body
+    $csrfToken = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? null;
+    
+    if (!$csrfToken) {
+        // Try to get from JSON body as fallback
+        $input = json_decode(file_get_contents('php://input'), true);
+        $csrfToken = $input['csrf_token'] ?? null;
+    }
+    
+    if (!Csrf::validateToken($csrfToken)) {
+        error_log("CSRF token validation failed for path: " . $path . " from IP: " . ($_SERVER['REMOTE_ADDR'] ?? 'unknown'));
+        http_response_code(403);
+        echo json_encode(['error' => 'Invalid CSRF token']);
+        exit;
+    }
+}
+
 // Helper function to get JSON input
 function getJsonInput() {
     return json_decode(file_get_contents('php://input'), true) ?? [];
@@ -44,6 +63,13 @@ switch ($path) {
         if ($method !== 'POST') jsonResponse(['error' => 'Method not allowed'], 405);
         $input = getJsonInput();
         $result = $auth->verifyLogin($input['email'] ?? '', $input['code'] ?? '');
+        jsonResponse($result, $result['success'] ? 200 : 400);
+        break;
+    
+    case 'verify-autologin':
+        if ($method !== 'POST') jsonResponse(['error' => 'Method not allowed'], 405);
+        $input = getJsonInput();
+        $result = $auth->verifyAutoLogin($input['token'] ?? '');
         jsonResponse($result, $result['success'] ? 200 : 400);
         break;
         

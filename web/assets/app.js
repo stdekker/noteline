@@ -35,7 +35,27 @@ class NotelineApp {
             this.ui.showApp();
             this.editorManager.init(
                 () => this.triggerAutosave(), // onUpdate
-                () => this.ui.closeMobileTimeline() // onFocus
+                () => this.ui.closeMobileTimeline(), // onFocus
+                '', // content
+                true, // editable
+                {
+                    onEnterEditMode: () => this.setAppEditable(true),
+                    onExitEditMode: () => {
+                        this.setAppEditable(false);
+                        // Clear pending autosave timer
+                        if (this.autosaveTimer) {
+                            clearTimeout(this.autosaveTimer);
+                            this.autosaveTimer = null;
+                        }
+                        // Save immediately when exiting edit mode
+                        if (this.hasUnsavedChanges()) {
+                            this.saveNote(true);
+                        } else {
+                            // Clear any stale "Unsaved changes" status
+                            this.ui.updateSaveStatus('');
+                        }
+                    },
+                }
             );
 
             await this.loadNotes();
@@ -63,19 +83,9 @@ class NotelineApp {
             // Initialize caret centering
             this.caretCentering.init(this.editorManager);
         } else {
-            // Check for auto-login via URL parameters
-            const urlParams = new URLSearchParams(window.location.search);
-            const email = urlParams.get('email');
-            const code = urlParams.get('code');
-
-            if (email && code) {
-                // Attempt auto-login
-                await this.verifyLogin(email, code);
-                // Clean up URL parameters after attempting login
-                window.history.replaceState({}, document.title, window.location.pathname);
-            } else {
-                this.ui.showLogin();
-            }
+            // SECURITY: URL-based auto-login removed to prevent credential exposure
+            // in browser history, server logs, and referrer headers
+            this.ui.showLogin();
         }
 
         this.setupEventListeners();
@@ -176,7 +186,11 @@ class NotelineApp {
         }, 300));
 
         // Autosave listeners
-        document.getElementById('note-title')?.addEventListener('input', () => this.triggerAutosave());
+        document.getElementById('note-title')?.addEventListener('input', (e) => {
+            // Sync data-title for print styling
+            e.target.parentElement.setAttribute('data-title', e.target.value);
+            this.triggerAutosave();
+        });
         document.getElementById('note-labels')?.addEventListener('input', () => this.triggerAutosave());
         document.getElementById('markdown-editor')?.addEventListener('input', () => this.triggerAutosave());
 
@@ -349,7 +363,11 @@ class NotelineApp {
         this.isLoadingNote = true;
         this.ui.showEditor();
 
-        document.getElementById('note-title').value = this.currentNote.title || '';
+        const titleEl = document.getElementById('note-title');
+        titleEl.value = this.currentNote.title || '';
+        // Sync data-title for print styling (allows multi-line title in print)
+        titleEl.parentElement.setAttribute('data-title', this.currentNote.title || '');
+        
         document.getElementById('note-labels').value = this.currentNote.labels || '';
 
         // Set content

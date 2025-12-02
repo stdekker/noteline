@@ -15,6 +15,22 @@ if (strpos($path, '/api.php') !== false || isset($_GET['action'])) {
     exit;
 }
 
+// Handle autologin token (opaque URL with no identifiable information)
+if (isset($_GET['autologin']) && !empty($_GET['autologin'])) {
+    require_once __DIR__ . '/src/Auth.php';
+    $pdo = getDbConnection();
+    $auth = new Auth($pdo);
+    $result = $auth->verifyAutoLogin($_GET['autologin']);
+    
+    // Redirect to clean URL (remove token from URL)
+    $baseUrl = (isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] === 'on' ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'];
+    $basePath = dirname($_SERVER['SCRIPT_NAME']);
+    $redirectUrl = $baseUrl . ($basePath !== '/' ? $basePath : '') . '/';
+    
+    header('Location: ' . $redirectUrl);
+    exit;
+}
+
 // Prepare view data
 $isAuthenticated = isset($_SESSION['user_id']);
 

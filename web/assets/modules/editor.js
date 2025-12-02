@@ -1,9 +1,17 @@
-import { Editor } from 'https://esm.sh/@tiptap/core';
-import StarterKit from 'https://esm.sh/@tiptap/starter-kit';
-import BubbleMenu from 'https://esm.sh/@tiptap/extension-bubble-menu';
-import Focus from 'https://esm.sh/@tiptap/extension-focus';
-import { Markdown } from 'https://esm.sh/tiptap-markdown';
-import Link from 'https://esm.sh/@tiptap/extension-link';
+// SECURITY NOTE: These external dependencies are loaded from esm.sh CDN
+// For production environments, it's recommended to:
+// 1. Bundle dependencies locally using a build tool (Vite, Webpack, etc.)
+// 2. Use package.json + npm/yarn to manage and verify dependencies
+// 3. Implement Subresource Integrity (SRI) for any remaining external resources
+// Current CDN approach is convenient for development but poses supply chain risks
+
+// Pinned versions for better security (prevents automatic updates)
+import { Editor } from 'https://esm.sh/@tiptap/core@2.1.13';
+import StarterKit from 'https://esm.sh/@tiptap/starter-kit@2.1.13';
+import BubbleMenu from 'https://esm.sh/@tiptap/extension-bubble-menu@2.1.13';
+import Focus from 'https://esm.sh/@tiptap/extension-focus@2.1.13';
+import { Markdown } from 'https://esm.sh/tiptap-markdown@0.8.2';
+import Link from 'https://esm.sh/@tiptap/extension-link@2.1.13';
 import { EditorFocus } from './editor-focus.js';
 
 export class EditorManager {
@@ -17,15 +25,21 @@ export class EditorManager {
         this.markdownEl = document.getElementById('markdown-editor');
         this.bubbleMenuEl = document.getElementById('bubble-menu');
         this.toggleBtn = document.getElementById('toggle-mode-btn');
+        this.titleEl = document.getElementById('note-title');
 
         this.onUpdate = null;
         this.onFocus = null;
+        this.onEnterEditMode = null;
+        this.onExitEditMode = null;
         this.setupBubbleMenuListeners();
+        this.setupDoubleClickModeToggle();
     }
 
-    init(onUpdate, onFocus, content = '', editable = true) {
+    init(onUpdate, onFocus, content = '', editable = true, { onEnterEditMode = null, onExitEditMode = null } = {}) {
         if (onUpdate) this.onUpdate = onUpdate;
         if (onFocus) this.onFocus = onFocus;
+        if (onEnterEditMode) this.onEnterEditMode = onEnterEditMode;
+        if (onExitEditMode) this.onExitEditMode = onExitEditMode;
 
         if (this.editor) return;
 
@@ -76,6 +90,36 @@ export class EditorManager {
         document.getElementById('bm-italic')?.addEventListener('click', () => this.editor.chain().focus().toggleItalic().run());
         document.getElementById('bm-h1')?.addEventListener('click', () => this.editor.chain().focus().toggleHeading({ level: 1 }).run());
         document.getElementById('bm-h2')?.addEventListener('click', () => this.editor.chain().focus().toggleHeading({ level: 2 }).run());
+    }
+
+    setupDoubleClickModeToggle() {
+        document.addEventListener('dblclick', (event) => {
+            if (!this.editor) return;
+
+            // Check if double-click was inside the editable content area (title or editor)
+            const isInsideEditableArea = this.tiptapEl?.contains(event.target) ||
+                                         this.markdownEl?.contains(event.target) ||
+                                         this.titleEl?.contains(event.target) ||
+                                         event.target === this.titleEl;
+
+            // Ignore clicks on bubble menu (shouldn't toggle mode)
+            const isOnBubbleMenu = this.bubbleMenuEl?.contains(event.target);
+            if (isOnBubbleMenu) return;
+
+            if (isInsideEditableArea) {
+                // Double-click inside → enter edit mode (if not already editing)
+                if (!this.editor.isEditable) {
+                    this.setEditable(true);
+                    if (this.onEnterEditMode) this.onEnterEditMode();
+                }
+            } else {
+                // Double-click outside → exit edit mode (if currently editing)
+                if (this.editor.isEditable) {
+                    this.setEditable(false);
+                    if (this.onExitEditMode) this.onExitEditMode();
+                }
+            }
+        });
     }
 
     setContent(content) {

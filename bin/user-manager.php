@@ -187,32 +187,27 @@ function generateLoginLink($pdo, $email) {
         exit(1);
     }
 
-    // Generate random 8-character code (same as Auth class)
-    $chars = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ';
-    $code = '';
-    for ($i = 0; $i < LOGIN_CODE_LENGTH; $i++) {
-        $code .= $chars[random_int(0, strlen($chars) - 1)];
-    }
+    // Generate secure opaque autologin token (64 hex chars = 256 bits of entropy)
+    $autologinToken = bin2hex(random_bytes(32));
 
     // Set expiration (same as Auth class)
     $expires = date('Y-m-d H:i:s', time() + LOGIN_CODE_VALIDITY);
 
-    // Update user with login code
+    // Update user with autologin token (stored in login_code field)
     try {
         $stmt = $pdo->prepare('UPDATE users SET login_code = ?, login_code_expires = ? WHERE email = ?');
-        $stmt->execute([$code, $expires, $email]);
+        $stmt->execute([$autologinToken, $expires, $email]);
 
         // Determine the base URL (you may need to adjust this based on your setup)
         $baseUrl = getenv('APP_URL') ?: 'http://localhost';
-        $loginUrl = $baseUrl . '/?email=' . urlencode($email) . '&code=' . urlencode($code);
+        $loginUrl = $baseUrl . '/?autologin=' . urlencode($autologinToken);
 
         echo "\n";
         echo "Auto-login link generated for: $email\n";
         echo str_repeat("-", 60) . "\n";
-        echo "Login Code: $code\n";
         echo "Expires: $expires\n";
         echo "\n";
-        echo "Login URL:\n";
+        echo "Login URL (no identifiable information visible):\n";
         echo "$loginUrl\n";
         echo "\n";
         echo "This link will expire in " . (LOGIN_CODE_VALIDITY / 60) . " minutes.\n";

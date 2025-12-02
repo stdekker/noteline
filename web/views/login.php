@@ -36,9 +36,10 @@
         </div>
     </div>
     
-    <script>
+    <script nonce="<?php echo CSP_NONCE; ?>">
         window.NotelineConfig = {
-            isAuthenticated: <?php echo json_encode($isAuthenticated ?? false); ?>
+            isAuthenticated: <?php echo json_encode($isAuthenticated ?? false); ?>,
+            csrfToken: <?php echo json_encode(Csrf::getToken()); ?>
         };
     </script>
     <script type="module" src="assets/app.js?v=7"></script>

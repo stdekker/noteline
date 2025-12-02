@@ -13,6 +13,7 @@
     <link rel="stylesheet" href="assets/css/editor.css?v=<?= $CACHE_BUST ?>">
     <link rel="stylesheet" href="assets/css/mobile.css?v=<?= $CACHE_BUST ?>">
     <link rel="stylesheet" href="assets/css/dark.css?v=<?= $CACHE_BUST ?>">
+    <link rel="stylesheet" href="assets/css/print.css?v=<?= $CACHE_BUST ?>" media="print">
 </head>
 <body>
     <!-- Main App Screen -->
@@ -123,10 +124,11 @@
         </div>
     </div>
     
-    <script>
+    <script nonce="<?php echo CSP_NONCE; ?>">
         window.NotelineConfig = {
             isAuthenticated: <?php echo json_encode($isAuthenticated ?? false); ?>,
-            autosaveInterval: <?php echo defined('AUTOSAVE_INTERVAL') ? AUTOSAVE_INTERVAL : 10000; ?>
+            autosaveInterval: <?php echo defined('AUTOSAVE_INTERVAL') ? AUTOSAVE_INTERVAL : 10000; ?>,
+            csrfToken: <?php echo json_encode(Csrf::getToken()); ?>
         };
     </script>
     <script type="module" src="assets/app.js?v=<?= $CACHE_BUST ?>"></script>
