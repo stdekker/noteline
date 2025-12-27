@@ -14,6 +14,9 @@ import { Markdown } from 'https://esm.sh/tiptap-markdown@0.8.2';
 import Link from 'https://esm.sh/@tiptap/extension-link@2.1.13';
 import { EditorFocus } from './editor-focus.js';
 
+// LocalStorage key for editor mode preference
+const EDITOR_MODE_KEY = 'noteline_editorMode';
+
 export class EditorManager {
     constructor(options) {
         this.editor = null;
@@ -25,6 +28,7 @@ export class EditorManager {
         this.markdownEl = document.getElementById('markdown-editor');
         this.bubbleMenuEl = document.getElementById('bubble-menu');
         this.toggleBtn = document.getElementById('toggle-mode-btn');
+        this.menuSourceBtn = document.getElementById('menu-source-btn');
         this.titleEl = document.getElementById('note-title');
 
         this.onUpdate = null;
@@ -292,14 +296,19 @@ export class EditorManager {
         if (this.bubbleMenuEl) {
             this.bubbleMenuEl.style.display = 'flex';
         }
-        // Reset source mode flag
+        // Reset source mode flag and UI
         if (this.isSourceMode) {
             this.isSourceMode = false;
             this.tiptapEl.style.display = 'block';
             this.markdownEl.style.display = 'none';
-            if (this.toggleBtn) this.toggleBtn.textContent = 'Source';
         }
+        // Reset button text to default (will be updated by applySavedEditorMode if needed)
+        this.updateModeButtons(false);
+        
         this.init(null, null, content, editable);
+        
+        // Apply user's saved editor mode preference
+        this.applySavedEditorMode();
     }
 
     setEditable(editable) {
@@ -332,7 +341,7 @@ export class EditorManager {
             this.tiptapEl.style.display = 'block';
             this.bubbleMenuEl.style.display = 'flex';
             this.markdownEl.style.display = 'none';
-            if (this.toggleBtn) this.toggleBtn.textContent = 'Source';
+            this.updateModeButtons(false);
             this.isSourceMode = false;
         } else {
             // Switch to Source Mode
@@ -342,8 +351,30 @@ export class EditorManager {
             this.tiptapEl.style.display = 'none';
             this.bubbleMenuEl.style.display = 'none';
             this.markdownEl.style.display = 'block';
-            if (this.toggleBtn) this.toggleBtn.textContent = 'Visual';
+            this.updateModeButtons(true);
             this.isSourceMode = true;
+        }
+
+        // Save preference to localStorage
+        localStorage.setItem(EDITOR_MODE_KEY, this.isSourceMode ? 'markdown' : 'visual');
+    }
+
+    updateModeButtons(isMarkdownMode) {
+        // Desktop button shows what you'll switch TO
+        if (this.toggleBtn) {
+            this.toggleBtn.textContent = isMarkdownMode ? 'Visual' : 'Markdown';
+        }
+        // Menu button shows what you'll switch TO
+        if (this.menuSourceBtn) {
+            this.menuSourceBtn.textContent = isMarkdownMode ? 'Visual' : 'Markdown';
+        }
+    }
+
+    // Apply saved editor mode preference
+    applySavedEditorMode() {
+        const savedMode = localStorage.getItem(EDITOR_MODE_KEY);
+        if (savedMode === 'markdown' && !this.isSourceMode) {
+            this.toggleSourceMode();
         }
     }
 

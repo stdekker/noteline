@@ -27,7 +27,7 @@
 
         <div class="nl-modal-section">
             <div class="nl-modal-actions">
-                <button id="menu-source-btn" class="btn btn-secondary" type="button">Source</button>
+                <button id="menu-source-btn" class="btn btn-secondary" type="button">Markdown</button>
                 <button id="menu-save-btn" class="btn btn-primary" type="button">Save</button>
                 <button id="menu-delete-btn" class="btn btn-danger" type="button">Delete</button>
             </div>

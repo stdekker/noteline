@@ -1,4 +1,4 @@
-<?php $CACHE_BUST = 24; ?>
+<?php $CACHE_BUST = 25; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -34,7 +34,7 @@
                     </div>
                     <div class="editor-actions">
                         <input type="text" id="note-labels" placeholder="Add labels (comma-separated)">
-                        <button id="toggle-mode-btn" class="btn btn-secondary" title="Switch between Visual and Markdown">Source</button>
+                        <button id="toggle-mode-btn" class="btn btn-secondary" title="Switch between Visual and Markdown">Markdown</button>
                         <button id="save-note-btn" class="btn btn-primary">Save</button>
                         <button id="delete-note-btn" class="btn btn-danger">Delete</button>
                         <button id="close-editor-btn" class="btn btn-secondary">Close</button>
@@ -97,7 +97,7 @@
                 <span class="shortcut-key">Mod + Alt + N</span>
             </div>
             <div class="shortcut-row">
-                <span>Toggle Source Mode</span>
+                <span>Toggle Markdown/Visual</span>
                 <span class="shortcut-key">Mod + Shift + M</span>
             </div>
             <div class="shortcut-row">
