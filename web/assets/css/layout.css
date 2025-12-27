@@ -1,51 +1,73 @@
-/* Header */
-header {
-    background: var(--bg-secondary);
-    border-bottom: 1px solid var(--border-color);
-    padding: 0.25rem;
-    position: sticky;
-    top: 0;
-    z-index: 100;
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-}
+/* =============================================================================
+   Floating Action Button (FAB)
+   ============================================================================= */
 
-.header-left, .header-right {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-}
-
-.logo {
-    font-size: 1rem;
-    font-weight: 600;
-    color: var(--accent);
-}
-
-.icon-btn {
-    background: transparent;
+.fab-btn {
+    position: fixed;
+    top: 0.75rem;
+    left: 0.75rem;
+    z-index: 200;
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    background: var(--accent);
     border: none;
-    color: var(--text-primary);
-    padding: 0.5rem;
+    color: #fff;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.18);
+    transition: background 0.2s, transform 0.15s, opacity 0.15s;
 }
 
-.icon-btn:hover {
-    background: var(--bg-hover);
-    border-radius: 6px;
+.fab-btn:hover {
+    background: var(--accent-hover);
+    transform: scale(1.06);
+}
+
+.fab-btn:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+}
+
+.fab-btn svg {
+    stroke: currentColor;
+}
+
+/* Dim FAB in editor focus mode */
+body.editor-focus-within .fab-btn {
+    opacity: 0.25;
+}
+
+body.editor-focus-within .fab-btn:hover {
+    opacity: 1;
+    background: var(--accent-hover);
+    transform: scale(1.06);
 }
 
 /* Main Layout */
 main {
-    max-width: 1400px;
-    margin: 0 auto;
-    display: grid;
-    grid-template-columns: 1fr 300px;
-    gap: 0;
-    height: calc(100vh - 73px);
+    display: block;
+    height: 100vh;
     overflow: hidden;
+    padding-right: 300px; /* space for fixed sidebar */
+}
+
+/* Editor + empty state centered */
+#editor-section,
+#empty-state {
+    max-width: 68ch;
+    margin: 0 auto;
+}
+
+/* Sidebar fixed to right edge */
+#sidebar {
+    position: fixed;
+    top: 0;
+    right: 0;
+    width: 300px;
+    height: 100vh;
+    background: transparent;
+    z-index: 50;
 }

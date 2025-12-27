@@ -2,6 +2,11 @@ import { Extension } from 'https://esm.sh/@tiptap/core';
 import { Plugin, PluginKey } from 'https://esm.sh/@tiptap/pm/state';
 import { Decoration, DecorationSet } from 'https://esm.sh/@tiptap/pm/view';
 
+// Cache Intl.Segmenter once (avoid per-decoration try/catch + object creation)
+const sentenceSegmenter = (typeof Intl !== 'undefined' && Intl.Segmenter)
+    ? new Intl.Segmenter('en', { granularity: 'sentence' })
+    : null;
+
 /**
  * EditorFocus Extension
  * 
@@ -23,6 +28,9 @@ export class CaretCentering {
     constructor() {
         this.editorManager = null;
         this.enabled = true;
+        this._checkQueued = false;
+        this._checkRafId = null;
+        this._scrollRafId = null;
     }
 
     init(editorManager) {
@@ -55,22 +63,27 @@ export class CaretCentering {
             });
         }
 
-        // Listen to selection updates in TipTap
-        editor.on('selectionUpdate', () => {
+        const maybeSchedule = () => {
             if (this.isMouseInteraction) {
                 this.isMouseInteraction = false;
                 return;
             }
-            requestAnimationFrame(() => this.checkAndScroll());
-        });
+            this.scheduleCheckAndScroll();
+        };
 
-        // Also listen to transaction events for immediate feedback
-        editor.on('update', () => {
-             if (this.isMouseInteraction) {
-                this.isMouseInteraction = false;
-                return;
-            }
-            requestAnimationFrame(() => this.checkAndScroll());
+        // Listen to selection updates in TipTap (typing usually moves selection)
+        editor.on('selectionUpdate', maybeSchedule);
+        // Keep update too, but single-flight scheduling prevents double work
+        editor.on('update', maybeSchedule);
+    }
+
+    scheduleCheckAndScroll() {
+        if (this._checkQueued) return;
+        this._checkQueued = true;
+        this._checkRafId = requestAnimationFrame(() => {
+            this._checkQueued = false;
+            this._checkRafId = null;
+            this.checkAndScroll();
         });
     }
 
@@ -129,6 +142,12 @@ export class CaretCentering {
 
     // Custom smooth scroll function with duration control
     smoothScrollTo(element, target, duration) {
+        // Cancel any in-flight animation to avoid stacking rAF loops
+        if (this._scrollRafId) {
+            cancelAnimationFrame(this._scrollRafId);
+            this._scrollRafId = null;
+        }
+
         const start = element.scrollTop;
         const change = target - start;
         const startTime = performance.now();
@@ -142,13 +161,14 @@ export class CaretCentering {
                 const easeOutCubic = 1 - Math.pow(1 - progress, 3);
                 
                 element.scrollTop = start + (change * easeOutCubic);
-                requestAnimationFrame(animateScroll);
+                this._scrollRafId = requestAnimationFrame(animateScroll);
             } else {
                 element.scrollTop = target;
+                this._scrollRafId = null;
             }
         };
 
-        requestAnimationFrame(animateScroll);
+        this._scrollRafId = requestAnimationFrame(animateScroll);
     }
 }
 
@@ -156,70 +176,261 @@ export const EditorFocus = Extension.create({
     name: 'editorFocus',
 
     addProseMirrorPlugins() {
+        const key = new PluginKey('editorFocus');
+
+        // Track focus cheaply; when blurred we can skip decorations entirely.
+        let isFocused = true;
+
+        /**
+         * Plugin state shape:
+         * - empty: boolean (whether to return DecorationSet.empty)
+         * - blockKey: string identifying current textblock (based on depth + start position)
+         * - blockStart: number absolute start pos of the textblock
+         * - text: string (cached text content of the active textblock)
+         * - segments: Array<{ start:number, end:number }>
+         * - dimDecos: Decoration[] (one per segment)
+         * - activeIndex: number
+         * - decoSet: DecorationSet (contains all dim decorations except active sentence)
+         */
+        const buildStateForSelection = (state) => {
+            const { selection, doc } = state;
+            const { $from } = selection;
+
+            if (!isFocused || !selection.empty || !$from.parent.isTextblock) {
+                return {
+                    empty: true,
+                    blockKey: null,
+                    blockStart: null,
+                    text: '',
+                    segments: [],
+                    dimDecos: [],
+                    activeIndex: -1,
+                    decoSet: DecorationSet.empty,
+                };
+            }
+
+            const parent = $from.parent;
+            const blockStart = $from.start();
+            const text = parent.textContent || '';
+
+            if (!text || !sentenceSegmenter) {
+                return {
+                    empty: true,
+                    blockKey: `${$from.depth}:${blockStart}`,
+                    blockStart,
+                    text,
+                    segments: [],
+                    dimDecos: [],
+                    activeIndex: -1,
+                    decoSet: DecorationSet.empty,
+                };
+            }
+
+            // Segment into sentence ranges (relative to the paragraph text)
+            const segments = Array.from(sentenceSegmenter.segment(text), seg => {
+                const start = seg.index;
+                const end = seg.index + seg.segment.length;
+                return { start, end };
+            });
+
+            if (!segments.length) {
+                return {
+                    empty: true,
+                    blockKey: `${$from.depth}:${blockStart}`,
+                    blockStart,
+                    text,
+                    segments: [],
+                    dimDecos: [],
+                    activeIndex: -1,
+                    decoSet: DecorationSet.empty,
+                };
+            }
+
+            const relativePos = $from.pos - blockStart;
+
+            // Find active sentence using a binary search over ends (first end > relativePos)
+            const ends = segments.map(s => s.end);
+            let lo = 0;
+            let hi = ends.length;
+            while (lo < hi) {
+                const mid = (lo + hi) >> 1;
+                if (ends[mid] > relativePos) hi = mid;
+                else lo = mid + 1;
+            }
+
+            let activeIndex = lo;
+            if (activeIndex >= segments.length) {
+                // Cursor at/after end: only treat as active if exactly at end-of-text
+                activeIndex = (relativePos === text.length) ? (segments.length - 1) : -1;
+            } else {
+                const seg = segments[activeIndex];
+                if (relativePos < seg.start || relativePos > seg.end) {
+                    activeIndex = -1;
+                }
+                // If exactly at a boundary (relativePos === seg.end), prefer next segment if it exists
+                if (activeIndex !== -1 && relativePos === seg.end && relativePos !== text.length && activeIndex + 1 < segments.length) {
+                    activeIndex = activeIndex + 1;
+                }
+            }
+
+            if (activeIndex === -1) {
+                return {
+                    empty: true,
+                    blockKey: `${$from.depth}:${blockStart}`,
+                    blockStart,
+                    text,
+                    segments: [],
+                    dimDecos: [],
+                    activeIndex: -1,
+                    decoSet: DecorationSet.empty,
+                };
+            }
+
+            // Pre-build one decoration per sentence segment
+            const dimDecos = segments.map(seg => {
+                const from = blockStart + seg.start;
+                const to = blockStart + seg.end;
+                return Decoration.inline(from, to, { class: 'sentence-dimmed' });
+            });
+
+            const decorations = [];
+            for (let i = 0; i < dimDecos.length; i++) {
+                if (i === activeIndex) continue;
+                decorations.push(dimDecos[i]);
+            }
+
+            const decoSet = DecorationSet.create(doc, decorations);
+
+            return {
+                empty: false,
+                blockKey: `${$from.depth}:${blockStart}`,
+                blockStart,
+                text,
+                segments,
+                dimDecos,
+                activeIndex,
+                decoSet,
+            };
+        };
+
         return [
             new Plugin({
-                key: new PluginKey('editorFocus'),
-                props: {
-                    decorations(state) {
-                        const { doc, selection } = state;
+                key,
+                state: {
+                    init: (_config, state) => buildStateForSelection(state),
+                    apply: (tr, prev, _oldState, newState) => {
+                        // Fast path: if we were empty and remain empty, or selection not in textblock.
+                        const { selection } = newState;
                         const { $from } = selection;
 
-                        // Only works if we are inside a text block and have a cursor selection
-                        if (!selection.empty || !$from.parent.isTextblock) {
-                            return DecorationSet.empty;
+                        if (!isFocused || !selection.empty || !$from.parent.isTextblock) {
+                            if (prev.empty) return prev;
+                            return {
+                                empty: true,
+                                blockKey: null,
+                                blockStart: null,
+                                text: '',
+                                segments: [],
+                                dimDecos: [],
+                                activeIndex: -1,
+                                decoSet: DecorationSet.empty,
+                            };
                         }
 
-                        const parent = $from.parent;
-                        const parentStart = $from.start();
-                        const text = parent.textContent;
+                        const blockStart = $from.start();
+                        const blockKey = `${$from.depth}:${blockStart}`;
+                        const text = $from.parent.textContent || '';
 
-                        if (!text) return DecorationSet.empty;
+                        // Rebuild if:
+                        // - doc changed (typing) AND text differs, or
+                        // - moved to a different block, or
+                        // - we previously had no cache.
+                        const mustRebuild =
+                            !sentenceSegmenter ||
+                            prev.empty ||
+                            prev.blockKey !== blockKey ||
+                            (tr.docChanged && prev.text !== text);
 
-                        // Segment text into sentences
-                        // We use a try-catch block in case Intl.Segmenter is not supported, though it should be
-                        let segments = [];
-                        try {
-                            const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
-                            segments = Array.from(segmenter.segment(text));
-                        } catch (e) {
-                            console.warn('Intl.Segmenter not supported, skipping sentence focus');
-                            return DecorationSet.empty;
+                        if (mustRebuild) {
+                            return buildStateForSelection(newState);
                         }
 
-                        // Find active sentence
-                        // $from.pos is absolute. We need relative to parentStart.
-                        const relativePos = $from.pos - parentStart;
+                        // Selection moved within same block without text changes: update active sentence incrementally.
+                        const relativePos = $from.pos - blockStart;
 
-                        // Find the segment that contains the cursor
-                        // We use < for the end to prioritize the next sentence when at the boundary
-                        // But we allow == if it's the very end of the text
-                        const activeSegment = segments.find(seg => {
-                            const segEnd = seg.index + seg.segment.length;
-                            return (relativePos >= seg.index && relativePos < segEnd) ||
-                                (relativePos === segEnd && relativePos === text.length);
-                        });
-
-                        if (!activeSegment) {
-                            return DecorationSet.empty;
+                        // Binary search over segment ends
+                        let lo = 0;
+                        let hi = prev.segments.length;
+                        while (lo < hi) {
+                            const mid = (lo + hi) >> 1;
+                            if (prev.segments[mid].end > relativePos) hi = mid;
+                            else lo = mid + 1;
                         }
 
-                        const decorations = [];
+                        let nextActive = lo;
+                        if (nextActive >= prev.segments.length) {
+                            nextActive = (relativePos === text.length) ? (prev.segments.length - 1) : -1;
+                        } else {
+                            const seg = prev.segments[nextActive];
+                            if (relativePos < seg.start || relativePos > seg.end) {
+                                nextActive = -1;
+                            }
+                            if (nextActive !== -1 && relativePos === seg.end && relativePos !== text.length && nextActive + 1 < prev.segments.length) {
+                                nextActive = nextActive + 1;
+                            }
+                        }
 
-                        segments.forEach(seg => {
-                            if (seg === activeSegment) return;
+                        if (nextActive === -1) {
+                            // Cursor not in a segment: show no sentence dimming
+                            if (prev.empty) return prev;
+                            return {
+                                ...prev,
+                                empty: true,
+                                activeIndex: -1,
+                                decoSet: DecorationSet.empty,
+                            };
+                        }
 
-                            const from = parentStart + seg.index;
-                            const to = from + seg.segment.length;
+                        if (nextActive === prev.activeIndex) {
+                            return prev;
+                        }
 
-                            decorations.push(
-                                Decoration.inline(from, to, {
-                                    class: 'sentence-dimmed',
-                                })
-                            );
-                        });
+                        // Incremental update: add back previous active decoration, remove new active decoration
+                        let decoSet = prev.decoSet;
+                        if (prev.activeIndex >= 0 && prev.dimDecos[prev.activeIndex]) {
+                            decoSet = decoSet.add(newState.doc, [prev.dimDecos[prev.activeIndex]]);
+                        }
+                        if (prev.dimDecos[nextActive]) {
+                            decoSet = decoSet.remove([prev.dimDecos[nextActive]]);
+                        }
 
-                        return DecorationSet.create(doc, decorations);
+                        return {
+                            ...prev,
+                            empty: false,
+                            activeIndex: nextActive,
+                            decoSet,
+                        };
                     },
+                },
+                props: {
+                    decorations(state) {
+                        if (!isFocused) return DecorationSet.empty;
+                        const pluginState = key.getState(state);
+                        return pluginState?.decoSet || DecorationSet.empty;
+                    },
+                },
+                view: () => {
+                    const onFocus = () => { isFocused = true; };
+                    const onBlur = () => { isFocused = false; };
+                    window.addEventListener('focus', onFocus);
+                    window.addEventListener('blur', onBlur);
+
+                    return {
+                        destroy() {
+                            window.removeEventListener('focus', onFocus);
+                            window.removeEventListener('blur', onBlur);
+                        }
+                    };
                 },
             }),
         ];

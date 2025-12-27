@@ -10,10 +10,6 @@
 
     /* Hide everything except the note content */
     header,
-    .mobile-panel,
-    #mobile-controls-panel,
-    #mobile-search-panel,
-    #timeline,
     #sidebar,
     #mobile-timeline-toggle,
     .mobile-timeline-toggle,
@@ -24,19 +20,12 @@
     #note-labels,
     .shortcuts-overlay,
     .shortcuts-modal,
+    .nl-overlay,
+    .nl-modal,
+    .fab-btn,
     /* Hide all buttons */
     button,
-    .btn,
-    #toggle-mode-btn,
-    #save-note-btn,
-    #delete-note-btn,
-    #close-editor-btn,
-    #mobile-source-btn,
-    #mobile-save-btn,
-    #mobile-delete-btn,
-    #mobile-close-btn,
-    #mobile-new-note-btn,
-    #mobile-logout-btn {
+    .btn {
         display: none !important;
     }
 

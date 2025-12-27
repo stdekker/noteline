@@ -105,22 +105,22 @@ class Note {
     }
     
     /**
-     * Search notes using FULLTEXT search
+     * Search notes using LIKE (supports partial matching)
      */
     public function search($userId, $query) {
+        $likeQuery = '%' . $query . '%';
         $stmt = $this->pdo->prepare(
-            'SELECT n.*, GROUP_CONCAT(l.name) as labels,
-             MATCH(n.title, n.content) AGAINST(? IN NATURAL LANGUAGE MODE) as relevance
+            'SELECT n.*, GROUP_CONCAT(l.name) as labels
              FROM notes n
              LEFT JOIN note_labels nl ON n.id = nl.note_id
              LEFT JOIN labels l ON nl.label_id = l.id
              WHERE n.user_id = ?
-             AND MATCH(n.title, n.content) AGAINST(? IN NATURAL LANGUAGE MODE)
+             AND (n.title LIKE ? OR n.content LIKE ?)
              GROUP BY n.id
-             ORDER BY relevance DESC, n.created_at DESC
+             ORDER BY n.updated_at DESC
              LIMIT 50'
         );
-        $stmt->execute([$query, $userId, $query]);
+        $stmt->execute([$userId, $likeQuery, $likeQuery]);
         return $stmt->fetchAll();
     }
     

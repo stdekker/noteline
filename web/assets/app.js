@@ -112,15 +112,12 @@ class NotelineApp {
             this.newNote();
         });
 
-        // Search
+        // Search - open timeline (on mobile) then focus search input
         this.shortcuts.register('Mod+Shift+F', () => {
+            this.ui.openMobileTimeline();
             const searchInput = document.getElementById('search');
             if (searchInput) {
-                searchInput.focus();
-            } else {
-                // If mobile search is available
-                this.ui.toggleMobilePanel('search');
-                setTimeout(() => document.getElementById('mobile-search')?.focus(), 100);
+                setTimeout(() => searchInput.focus(), 100);
             }
         });
 
@@ -194,55 +191,55 @@ class NotelineApp {
         document.getElementById('note-labels')?.addEventListener('input', () => this.triggerAutosave());
         document.getElementById('markdown-editor')?.addEventListener('input', () => this.triggerAutosave());
 
-        // Mobile menu toggles
-        document.getElementById('mobile-menu-btn')?.addEventListener('click', () => {
-            this.ui.toggleMobilePanel('controls');
+        // Floating menu FAB
+        document.getElementById('app-menu-fab')?.addEventListener('click', () => {
+            this.ui.toggleAppMenu();
         });
 
-        document.getElementById('mobile-search-btn')?.addEventListener('click', () => {
-            this.ui.toggleMobilePanel('search');
+        // Focus-mode hook: mark when the editor has focus-within.
+        // (CSS can't reliably target the FAB from #editor-section:focus-within since the FAB is earlier in the DOM.)
+        const editorSectionEl = document.getElementById('editor-section');
+        const updateEditorFocusWithin = () => {
+            const hasFocusWithin = !!(editorSectionEl && editorSectionEl.contains(document.activeElement));
+            document.body.classList.toggle('editor-focus-within', hasFocusWithin);
+        };
+
+        editorSectionEl?.addEventListener('focusin', updateEditorFocusWithin);
+        editorSectionEl?.addEventListener('focusout', () => {
+            // Defer so focus has time to move to the next element
+            requestAnimationFrame(updateEditorFocusWithin);
+        });
+        document.addEventListener('visibilitychange', updateEditorFocusWithin);
+
+        // Menu modal buttons
+        document.getElementById('menu-new-note-btn')?.addEventListener('click', () => {
+            this.newNote();
+            this.ui.closeOverlays();
         });
 
-        // Mobile controls - sync with desktop
-        document.getElementById('mobile-save-btn')?.addEventListener('click', async () => {
+        document.getElementById('menu-logout-btn')?.addEventListener('click', async () => {
+            await API.logout();
+            location.reload();
+        });
+
+        document.getElementById('menu-source-btn')?.addEventListener('click', () => {
+            this.editorManager.toggleSourceMode();
+        });
+
+        document.getElementById('menu-save-btn')?.addEventListener('click', async () => {
             await this.saveNote();
         });
 
-        document.getElementById('mobile-delete-btn')?.addEventListener('click', async () => {
+        document.getElementById('menu-delete-btn')?.addEventListener('click', async () => {
             if (confirm('Are you sure you want to delete this note?')) {
                 await this.deleteNote();
             }
         });
 
-        document.getElementById('mobile-close-btn')?.addEventListener('click', async () => {
-            await this.closeEditor();
-            this.ui.closeMobilePanels();
-        });
-
-        document.getElementById('mobile-source-btn')?.addEventListener('click', () => {
-            this.editorManager.toggleSourceMode();
-        });
-
-        document.getElementById('mobile-note-labels')?.addEventListener('input', () => {
-            // Sync with desktop labels field
-            document.getElementById('note-labels').value = document.getElementById('mobile-note-labels').value;
+        document.getElementById('menu-note-labels')?.addEventListener('input', () => {
+            // Sync modal labels → hidden desktop field
+            document.getElementById('note-labels').value = document.getElementById('menu-note-labels').value;
             this.triggerAutosave();
-        });
-
-        // Mobile search controls
-        const mobileSearchInput = document.getElementById('mobile-search');
-        mobileSearchInput?.addEventListener('input', debounce((e) => {
-            this.searchNotes(e.target.value);
-        }, 300));
-
-        document.getElementById('mobile-new-note-btn')?.addEventListener('click', () => {
-            this.newNote();
-            this.ui.closeMobilePanels();
-        });
-
-        document.getElementById('mobile-logout-btn')?.addEventListener('click', async () => {
-            await API.logout();
-            location.reload();
         });
 
         // Mobile timeline toggle
@@ -287,12 +284,10 @@ class NotelineApp {
         // Click outside to disable edit
         document.addEventListener('click', (e) => {
             const editorSection = document.getElementById('editor-section');
-            const mobileControls = document.getElementById('mobile-controls-panel');
-            const mobileSearch = document.getElementById('mobile-search-panel');
+            const menuModal = document.getElementById('app-menu-modal');
 
             const isInside = (editorSection && editorSection.contains(e.target)) ||
-                (mobileControls && mobileControls.contains(e.target)) ||
-                (mobileSearch && mobileSearch.contains(e.target));
+                (menuModal && menuModal.contains(e.target));
 
             if (!isInside && this.editorManager.isEditable()) {
                 this.setAppEditable(false);
@@ -407,7 +402,15 @@ class NotelineApp {
     newNote() {
         this.currentNote = { id: null, title: '', content: '', labels: '' };
         this.displayNote(true, true);
-        document.getElementById('note-title').focus();
+        // Focus the markdown editor after a brief delay to ensure it's initialized
+        setTimeout(() => {
+            if (this.editorManager.editor) {
+                this.editorManager.editor.commands.focus();
+            } else {
+                // Fallback to DOM element if editor manager isn't ready
+                document.getElementById('markdown-editor')?.focus();
+            }
+        }, 100);
     }
 
     async saveNote(silent = false) {

@@ -1,5 +1,48 @@
 import { TimelineManager } from './timeline.js';
 
+class OverlayModal {
+    constructor({ modalEl, overlayEl, closeEls = [], activeClass = 'active' } = {}) {
+        this.modalEl = modalEl;
+        this.overlayEl = overlayEl;
+        this.closeEls = closeEls;
+        this.activeClass = activeClass;
+
+        this._onKeyDown = (e) => {
+            if (e.key === 'Escape') this.hide();
+        };
+
+        this.overlayEl?.addEventListener('click', () => this.hide());
+        this.closeEls.forEach(el => el?.addEventListener('click', () => this.hide()));
+    }
+
+    isOpen() {
+        return this.modalEl?.classList.contains(this.activeClass) ?? false;
+    }
+
+    show() {
+        if (!this.modalEl || !this.overlayEl) return;
+        this.modalEl.classList.add(this.activeClass);
+        this.overlayEl.classList.add(this.activeClass);
+        this.overlayEl.setAttribute('aria-hidden', 'false');
+        document.body.classList.add('nl-modal-open');
+        document.addEventListener('keydown', this._onKeyDown);
+    }
+
+    hide() {
+        if (!this.modalEl || !this.overlayEl) return;
+        this.modalEl.classList.remove(this.activeClass);
+        this.overlayEl.classList.remove(this.activeClass);
+        this.overlayEl.setAttribute('aria-hidden', 'true');
+        document.body.classList.remove('nl-modal-open');
+        document.removeEventListener('keydown', this._onKeyDown);
+    }
+
+    toggle() {
+        if (this.isOpen()) this.hide();
+        else this.show();
+    }
+}
+
 export class UIManager {
     constructor() {
         this.loginScreen = document.getElementById('login-screen');
@@ -10,9 +53,14 @@ export class UIManager {
         // Timeline manager for sidebar
         this.timeline = new TimelineManager();
 
-        // Mobile panels
-        this.mobileControlsPanel = document.getElementById('mobile-controls-panel');
-        this.mobileSearchPanel = document.getElementById('mobile-search-panel');
+        // App menu modal
+        this.appMenu = new OverlayModal({
+            modalEl: document.getElementById('app-menu-modal'),
+            overlayEl: document.getElementById('app-menu-overlay'),
+            closeEls: [
+                document.getElementById('app-menu-close-x'),
+            ],
+        });
         
         // Shortcuts Modal
         this.shortcutsModal = document.getElementById('shortcuts-modal');
@@ -52,9 +100,9 @@ export class UIManager {
     toggleMobileTimeline() {
         this.timeline.toggle();
 
-        // Close other panels when opening timeline
+        // Close other overlays when opening timeline
         if (this.timeline.isOpen()) {
-            this.closeMobilePanels();
+            this.closeOverlays();
         }
     }
 
@@ -62,27 +110,21 @@ export class UIManager {
         this.timeline.close();
     }
 
-    toggleMobilePanel(panel) {
-        if (panel === 'controls') {
-            const isVisible = this.mobileControlsPanel.style.display === 'flex';
-            this.mobileControlsPanel.style.display = isVisible ? 'none' : 'flex';
-            this.mobileSearchPanel.style.display = 'none';
-
-            // Sync labels field if opening
-            if (!isVisible) {
-                const desktopLabels = document.getElementById('note-labels').value;
-                document.getElementById('mobile-note-labels').value = desktopLabels;
-            }
-        } else if (panel === 'search') {
-            const isVisible = this.mobileSearchPanel.style.display === 'flex';
-            this.mobileSearchPanel.style.display = isVisible ? 'none' : 'flex';
-            this.mobileControlsPanel.style.display = 'none';
-        }
+    openMobileTimeline() {
+        this.timeline.open();
     }
 
-    closeMobilePanels() {
-        this.mobileControlsPanel.style.display = 'none';
-        this.mobileSearchPanel.style.display = 'none';
+    toggleAppMenu({ syncLabels = true } = {}) {
+        if (syncLabels && !this.appMenu.isOpen()) {
+            const desktopLabels = document.getElementById('note-labels')?.value ?? '';
+            const modalLabels = document.getElementById('menu-note-labels');
+            if (modalLabels) modalLabels.value = desktopLabels;
+        }
+        this.appMenu.toggle();
+    }
+
+    closeOverlays() {
+        this.appMenu.hide();
     }
 
     renderNotesList(notes, currentNoteId, onNoteClick, onCreateClick) {

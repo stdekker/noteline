@@ -45,6 +45,16 @@ export class TimelineManager {
     }
 
     /**
+     * Open the mobile timeline sidebar (idempotent)
+     */
+    open() {
+        if (this.sidebar && !this.isOpen()) {
+            this.sidebar.classList.add('open');
+            this.overlay.classList.add('active');
+        }
+    }
+
+    /**
      * Check if the timeline is currently open (mobile)
      */
     isOpen() {
@@ -61,10 +71,9 @@ export class TimelineManager {
     render(notes, currentNoteId, onNoteClick, onCreateClick) {
         if (!this.container) return;
 
-        const createBtnHtml = this._renderCreateButton();
-
+        // Create button is now in the header, so we don't render it here
         if (notes.length === 0) {
-            this.container.innerHTML = createBtnHtml + this._renderEmptyState();
+            this.container.innerHTML = this._renderEmptyState();
             this._bindCreateButton(onCreateClick);
             return;
         }
@@ -73,7 +82,7 @@ export class TimelineManager {
         const groupedNotes = this._groupNotesByYear(notes);
         const notesHtml = this._renderGroupedNotes(groupedNotes, currentNoteId);
         
-        this.container.innerHTML = createBtnHtml + notesHtml;
+        this.container.innerHTML = notesHtml;
 
         this._bindCreateButton(onCreateClick);
         this._bindNoteItems(onNoteClick);
@@ -182,6 +191,11 @@ export class TimelineManager {
             <div class="note-item ${isActive}" data-id="${note.id}">
                 <div class="note-item-dot"></div>
                 <div class="note-item-content">
+                    <button class="note-item-open-btn" aria-label="Open note">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                            <path d="M19 12H5M12 5l-7 7 7 7"/>
+                        </svg>
+                    </button>
                     <div class="note-item-title">${title}</div>
                 </div>
             </div>
@@ -206,18 +220,41 @@ export class TimelineManager {
     _bindNoteItems(onNoteClick) {
         this.container.querySelectorAll('.note-item:not(.create-note-item)').forEach(item => {
             let lastTap = 0;
+            const openBtn = item.querySelector('.note-item-open-btn');
 
+            // Handle click on the open button
+            openBtn?.addEventListener('click', (e) => {
+                e.stopPropagation();
+                // Collapse all expanded items so only one arrow is ever visible.
+                this.container.querySelectorAll('.note-item.expanded').forEach(el => el.classList.remove('expanded'));
+                if (onNoteClick) onNoteClick(item.dataset.id);
+            });
+
+            // Handle click on the note item itself
             item.addEventListener('click', (e) => {
+                // Don't toggle if clicking the open button
+                if (e.target.closest('.note-item-open-btn')) {
+                    return;
+                }
+
+                // Don't allow expanding active (currently loaded) notes
+                if (item.classList.contains('active')) {
+                    return;
+                }
+
                 const currentTime = new Date().getTime();
                 const tapLength = currentTime - lastTap;
 
                 if (tapLength < 500 && tapLength > 0) {
                     // Double tap/click detected - open the note
                     e.stopPropagation();
+                    this.container.querySelectorAll('.note-item.expanded').forEach(el => el.classList.remove('expanded'));
                     if (onNoteClick) onNoteClick(item.dataset.id);
                 } else {
-                    // Single tap/click - toggle expansion
-                    item.classList.toggle('expanded');
+                    // Single tap/click - ensure only one expanded item at a time
+                    const wasExpanded = item.classList.contains('expanded');
+                    this.container.querySelectorAll('.note-item.expanded').forEach(el => el.classList.remove('expanded'));
+                    if (!wasExpanded) item.classList.add('expanded');
                 }
                 lastTap = currentTime;
             });

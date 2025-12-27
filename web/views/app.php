@@ -1,4 +1,4 @@
-<?php $CACHE_BUST = 18; ?>
+<?php $CACHE_BUST = 24; ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -18,45 +18,13 @@
 <body>
     <!-- Main App Screen -->
     <div id="app-screen" class="screen">
-        <!-- Unified Header -->
-        <header>
-            <div class="header-left">
-                <button id="mobile-menu-btn" class="icon-btn">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <path d="M3 12h18M3 6h18M3 18h18"/>
-                    </svg>
-                </button>
-                <span class="logo">Noteline</span>
-            </div>
-            <div class="header-right">
-                <button id="mobile-search-btn" class="icon-btn">
-                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                        <circle cx="11" cy="11" r="8"/><path d="m21 21-4.35-4.35"/>
-                    </svg>
-                </button>
-            </div>
-        </header>
-        
-        <div id="mobile-controls-panel" class="mobile-panel" style="display: none;">
-            <div class="mobile-panel-actions">
-                <button id="mobile-new-note-btn" class="btn btn-primary">+ New Note</button>
-                <button id="mobile-logout-btn" class="btn btn-secondary">Logout</button>
-            </div>
-            
-            <div style="border-top: 1px solid var(--border-color); margin: 0.5rem 0;"></div>
+        <?php include __DIR__ . '/partials/menu-fab.php'; ?>
+        <?php include __DIR__ . '/partials/menu-modal.php'; ?>
 
-            <input type="text" id="mobile-note-labels" placeholder="Add labels (comma-separated)">
-            <div class="mobile-panel-actions">
-                <button id="mobile-source-btn" class="btn btn-secondary">Source</button>
-                <button id="mobile-save-btn" class="btn btn-primary">Save</button>
-                <button id="mobile-delete-btn" class="btn btn-danger">Delete</button>
-                <button id="mobile-close-btn" class="btn btn-secondary">Close</button>
-            </div>
-        </div>
-        
-        <div id="mobile-search-panel" class="mobile-panel" style="display: none;">
-            <input type="search" id="mobile-search" placeholder="Search notes...">
-        </div>
+        <!-- Accessible header (visually hidden) -->
+        <header class="sr-only">
+            <h1>Noteline</h1>
+        </header>
         
         <main>
             <section id="editor-section" style="display: none;">
@@ -80,6 +48,7 @@
                         <button id="bm-italic" class="bm-btn">Italic</button>
                         <button id="bm-h1" class="bm-btn">H1</button>
                         <button id="bm-h2" class="bm-btn">H2</button>
+                        <button id="bm-link" class="bm-btn">Link</button>
                     </div>
                     <div id="tiptap-editor"></div>
                     <textarea id="markdown-editor" style="display: none;"></textarea>
@@ -93,6 +62,27 @@
             
             <?php include __DIR__ . '/partials/timeline.php'; ?>
         </main>
+
+        <!-- Link Modal -->
+        <div id="link-modal-overlay" class="modal-overlay"></div>
+        <div id="link-modal" class="link-modal">
+            <h3>Insert Link</h3>
+            <div class="link-modal-field">
+                <label for="link-url">URL</label>
+                <input type="url" id="link-url" placeholder="https://example.com">
+            </div>
+            <div class="link-modal-field">
+                <label for="link-text">Link Text</label>
+                <input type="text" id="link-text" placeholder="Display text">
+            </div>
+            <div class="link-modal-actions">
+                <button id="link-remove-btn" class="btn btn-danger">Remove Link</button>
+                <div class="link-modal-actions-right">
+                    <button id="link-cancel-btn" class="btn btn-secondary">Cancel</button>
+                    <button id="link-save-btn" class="btn btn-primary">Save</button>
+                </div>
+            </div>
+        </div>
 
         <!-- Shortcuts Help Modal -->
         <div id="shortcuts-overlay" class="shortcuts-overlay"></div>

@@ -70,3 +70,117 @@
     cursor: not-allowed;
 }
 
+/* =============================================================================
+   Generic Overlay + Modal (nl-modal)
+   ============================================================================= */
+
+.nl-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 998;
+}
+
+.nl-overlay.active {
+    display: block;
+}
+
+.nl-modal {
+    display: none;
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--bg-secondary);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    z-index: 999;
+    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.25);
+    width: 90%;
+    max-width: 360px;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.nl-modal.active {
+    display: block;
+}
+
+.nl-modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border-color);
+}
+
+.nl-modal-header h3 {
+    margin: 0;
+    font-size: 1.1rem;
+}
+
+.nl-modal-close {
+    background: transparent;
+    border: none;
+    font-size: 1.5rem;
+    line-height: 1;
+    cursor: pointer;
+    color: var(--text-muted);
+}
+
+.nl-modal-close:hover {
+    color: var(--text-primary);
+}
+
+.nl-modal-body {
+    padding: 1rem 1.25rem;
+}
+
+.nl-modal-section {
+    margin-bottom: 1rem;
+}
+
+.nl-modal-section:last-child {
+    margin-bottom: 0;
+}
+
+.nl-modal-label {
+    display: block;
+    font-size: 0.85rem;
+    color: var(--text-secondary);
+    margin-bottom: 0.35rem;
+}
+
+.nl-modal-body input[type="text"] {
+    width: 100%;
+    padding: 0.6rem 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 0.95rem;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+}
+
+.nl-modal-body input[type="text"]:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.nl-modal-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.nl-modal-actions .btn {
+    flex: 1 1 auto;
+    min-width: 80px;
+    padding: 0.6rem 1rem;
+}
+
+/* Body scroll lock when modal is open */
+body.nl-modal-open {
+    overflow: hidden;
+}
+

@@ -2,10 +2,49 @@
    Timeline Sidebar Styles
    ============================================================================= */
 
+/* =============================================================================
+   Timeline Unfocus (Focus Mode)
+   When the editor is focused, visually "unfocus" the timeline:
+   - Use the dimmest text intensity
+   ============================================================================= */
+
+   #editor-section:focus-within ~ #sidebar {
+    --timeline-unfocus-opacity: 0.25;
+}
+
+/* Make timeline colors match the dimmest text */
+#editor-section:focus-within ~ #sidebar .note-item,
+#editor-section:focus-within ~ #sidebar .timeline-year-divider,
+#editor-section:focus-within ~ #sidebar .timeline-empty,
+#editor-section:focus-within ~ #sidebar .timeline-search input,
+#editor-section:focus-within ~ #sidebar .timeline-header .create-note-item,
+#editor-section:focus-within ~ #sidebar .note-item-open-btn {
+    color: var(--text-primary) !important;
+    opacity: var(--timeline-unfocus-opacity);
+}
+
+#editor-section:focus-within ~ #sidebar #notes-list::before,
+#editor-section:focus-within ~ #sidebar .timeline-year-line,
+#editor-section:focus-within ~ #sidebar .note-item-dot,
+#editor-section:focus-within ~ #sidebar .create-note-dot,
+#editor-section:focus-within ~ #sidebar .timeline-header .create-note-dot {
+    opacity: var(--timeline-unfocus-opacity);
+}
+
+/* Neutralize accent/hover colors while unfocused */
+#editor-section:focus-within ~ #sidebar .note-item.active .note-item-title,
+#editor-section:focus-within ~ #sidebar .timeline-year-label,
+#editor-section:focus-within ~ #sidebar .note-item:hover .note-item-dot,
+#editor-section:focus-within ~ #sidebar .note-item.active .note-item-dot {
+    color: var(--text-primary) !important;
+    border-color: var(--text-primary) !important;
+    background: var(--bg-secondary) !important;
+}
+
 /* Sidebar Container */
 #sidebar {
     overflow-y: auto;
-    max-height: calc(100vh - 73px);
+    max-height: 100vh;
     scrollbar-width: none; /* Firefox */
     -ms-overflow-style: none; /* IE/Edge */
 }
@@ -14,10 +53,65 @@
     display: none; /* Chrome/Safari/Opera */
 }
 
+/* Sidebar header (search + create) - fixed at top */
+.timeline-header {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    padding: 0.75rem 1rem;
+    position: sticky;
+    top: 0;
+    background: var(--bg-primary);
+    z-index: 3;
+}
+
+.timeline-search {
+    flex: 1;
+}
+
+/* Create note button - in header next to search */
+.timeline-header .create-note-item {
+    position: relative;
+    flex-shrink: 0;
+    margin-bottom: 0;
+    padding: 0;
+    height: auto;
+    background: transparent;
+    cursor: pointer;
+    text-align: center;
+    padding-right: 0;
+}
+
+/* Override note-item styles for header create button */
+.timeline-header .create-note-item .note-item-content {
+    display: none;
+}
+
+.timeline-search input {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    font-size: 0.9rem;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    box-sizing: border-box;
+}
+
+.timeline-search input:focus {
+    outline: none;
+    border-color: var(--accent);
+}
+
+.timeline-search input::placeholder {
+    color: var(--text-muted);
+}
+
 /* Notes List Container */
 #notes-list {
     padding: 0 0 2rem 0;
     position: relative;
+    margin-right: .4rem;
 }
 
 /* Vertical timeline line */
@@ -51,8 +145,9 @@
 .note-item-dot {
     position: absolute;
     right: 16px;
-    top: 50%;
-    transform: translateY(-50%);
+    /* Anchor to the first line area so expanding an item doesn't shift the dot */
+    top: 1.35rem;
+    transform: none;
     width: 12px;
     height: 12px;
     border-radius: 50%;
@@ -78,7 +173,10 @@
    ============================================================================= */
 
 .note-item-content {
-    display: inline-block;
+    display: inline-flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 0.5rem;
     vertical-align: middle;
     max-width: 100%;
 }
@@ -93,6 +191,18 @@
     transition: all 0.3s ease;
 }
 
+/* Active note title matches accent color */
+.note-item.active .note-item-title {
+    color: var(--accent);
+}
+
+/* Always show full title for the currently opened (active) note */
+.note-item.active .note-item-title {
+    white-space: normal;
+    overflow: visible;
+    text-overflow: unset;
+}
+
 /* Expanded state - show full title */
 .note-item.expanded .note-item-title {
     white-space: normal;
@@ -101,6 +211,41 @@
 
 .note-item.expanded {
     background: rgba(0, 0, 0, 0.02);
+}
+
+/* Open button - hidden by default, shown when expanded */
+.note-item-open-btn {
+    display: none;
+    background: transparent;
+    border: none;
+    padding: 0.25rem;
+    cursor: pointer;
+    color: var(--text-muted);
+    align-items: center;
+    justify-content: center;
+    z-index: 2;
+}
+
+.note-item.expanded .note-item-open-btn {
+    display: inline-flex;
+}
+
+/* Don't show the open arrow for the currently opened (active) note - must come after expanded rule for higher specificity */
+.note-item.active .note-item-open-btn,
+.note-item.active.expanded .note-item-open-btn {
+    display: none !important;
+}
+
+.note-item-open-btn:hover {
+    color: var(--accent);
+}
+
+.note-item-open-btn:active {
+    transform: scale(0.95);
+}
+
+.note-item-open-btn svg {
+    display: block;
 }
 
 /* Hidden elements (for future use) */
@@ -125,10 +270,13 @@
     background: var(--bg-primary);
 }
 
+
 .create-note-dot {
     width: 24px;
     height: 24px;
     right: 9px;
+    top: 50%;
+    transform: translateY(-50%);
     background: var(--bg-secondary);
     color: var(--text-muted);
     display: flex;
@@ -139,11 +287,24 @@
     transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
 }
 
+/* Create note dot in header - adjust positioning */
+.timeline-header .create-note-dot {
+    position: relative;
+    right: auto;
+    top: auto;
+    transform: none;
+}
+
 .create-note-item:hover .create-note-dot {
     background: var(--accent);
     border-color: var(--accent);
     color: white;
     transform: translateY(-50%) scale(1.1);
+}
+
+/* Override hover transform for header create button - no movement */
+.timeline-header .create-note-item:hover .create-note-dot {
+    transform: scale(1.1);
 }
 
 /* =============================================================================
@@ -230,10 +391,12 @@
 
     #sidebar {
         position: fixed;
+        top: auto;
         bottom: 0;
         left: 0;
         right: 0;
         width: 100%;
+        height: auto;
         max-height: 60vh;
         background: var(--bg-secondary);
         border-top: 1px solid var(--border-color);
@@ -246,6 +409,22 @@
 
     #sidebar.open {
         transform: translateY(0);
+    }
+
+    .timeline-header {
+        background: var(--bg-secondary);
+    }
+
+    .timeline-search {
+        background: transparent;
+    }
+
+    .create-note-item {
+        background: var(--bg-secondary);
+    }
+
+    .timeline-header .create-note-item {
+        background: transparent;
     }
 
     .mobile-timeline-toggle {
